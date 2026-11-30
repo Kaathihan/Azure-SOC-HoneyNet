@@ -76,6 +76,22 @@ Every map query returned zero results for the 24 hours after hardening, so there
 | `SecurityIncident` | Sentinel incidents | 271 | 0 | −100% |
 | `AzureNetworkAnalytics_CL` | Malicious inbound flows allowed by NSGs | 490 | 0 | −100% |
 
+## Reproduce it
+
+The [`queries/`](queries/) folder holds the KQL behind the numbers and maps above:
+
+| Query | What it produces |
+| --- | --- |
+| [`metrics.kql`](queries/metrics.kql) | The five before/after counts in the metrics table, for any 24-hour window |
+| [`map-windows-rdp-smb-auth-failures.kql`](queries/map-windows-rdp-smb-auth-failures.kql) | Failed Windows logons (EventID 4625) by source IP and location |
+| [`map-linux-ssh-auth-failures.kql`](queries/map-linux-ssh-auth-failures.kql) | Failed SSH logins from `auth`/`authpriv` syslog |
+| [`map-mssql-auth-failures.kql`](queries/map-mssql-auth-failures.kql) | SQL Server login failures (EventID 18456) from the Application log |
+| [`map-nsg-malicious-flows.kql`](queries/map-nsg-malicious-flows.kql) | Inbound flows from known-malicious IPs that the NSG allowed |
+
+Locations come from the built-in [`geo_info_from_ip_address()`](https://learn.microsoft.com/kusto/query/geo-info-from-ip-address-function) function, so no GeoIP watchlist upload is needed. To turn a query into a map, paste it into a Sentinel workbook, choose the **Map** visualization, and set latitude/longitude to the `Latitude`/`Longitude` columns.
+
+> **If you build this lab today:** Azure has retired NSG flow logs, so `AzureNetworkAnalytics_CL` no longer fills up. Enable virtual network flow logs with Traffic Analytics and use the `NTANetAnalytics` version at the bottom of `map-nsg-malicious-flows.kql`. The lab environment has been torn down, so these queries are written against Microsoft's documented table schemas and need a live workspace to run.
+
 ## Takeaways
 
 - The attack maps show the exposed VMs drew authentication failures on RDP/SMB, SSH and MSSQL. Closing the NSGs and moving PaaS resources behind Private Endpoints removed that traffic entirely.

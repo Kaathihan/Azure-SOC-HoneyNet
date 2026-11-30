@@ -1,0 +1,11 @@
+// Attack map: failed Windows logons (RDP / SMB brute force) by source location.
+// EventID 4625 = "An account failed to log on". Render as a Sentinel workbook map.
+SecurityEvent
+| where TimeGenerated > ago(24h)
+| where EventID == 4625
+| where isnotempty(IpAddress) and IpAddress !in ("-", "127.0.0.1", "::1")
+| extend Geo = geo_info_from_ip_address(IpAddress)
+| summarize FailedLogons = count(), Accounts = dcount(TargetAccount)
+    by IpAddress, Country = tostring(Geo.country), City = tostring(Geo.city),
+       Latitude = toreal(Geo.latitude), Longitude = toreal(Geo.longitude)
+| order by FailedLogons desc

@@ -1,0 +1,19 @@
+// Attack map: inbound flows from known-malicious IPs that the NSG allowed.
+// Uses AzureNetworkAnalytics_CL from NSG flow logs + Traffic Analytics, which is
+// what this lab ran on in 2024. NSG flow logs are retired; for a lab built today
+// with virtual network flow logs, use the NTANetAnalytics version below.
+AzureNetworkAnalytics_CL
+| where TimeGenerated > ago(24h)
+| where FlowType_s == "MaliciousFlow" and FlowDirection_s == "I" and AllowedInFlows_d > 0
+| extend Geo = geo_info_from_ip_address(SrcIP_s)
+| summarize AllowedFlows = sum(AllowedInFlows_d)
+    by SrcIP_s, DestIP_s, DestPort_d, Country = tostring(Geo.country),
+       Latitude = toreal(Geo.latitude), Longitude = toreal(Geo.longitude)
+| order by AllowedFlows desc
+
+// Virtual network flow logs (current) equivalent:
+// NTANetAnalytics
+// | where TimeGenerated > ago(24h)
+// | where SubType == "FlowLog" and FlowType == "MaliciousFlow" and FlowDirection == "I" and AllowedInFlows > 0
+// | extend Geo = geo_info_from_ip_address(SrcIp)
+// | summarize AllowedFlows = sum(AllowedInFlows) by SrcIp, DestIp, DestPort, Country = tostring(Geo.country)

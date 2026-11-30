@@ -1,0 +1,13 @@
+// Attack map: failed SQL Server logins by source location.
+// SQL Server writes EventID 18456 ("Login failed for user ...") to the Windows
+// Application log, which lands in the Event table.
+Event
+| where TimeGenerated > ago(24h)
+| where EventLog == "Application" and EventID == 18456
+| extend AttackerIp = extract(@"\[CLIENT: (\d{1,3}(?:\.\d{1,3}){3})\]", 1, RenderedDescription)
+| where isnotempty(AttackerIp)
+| extend Geo = geo_info_from_ip_address(AttackerIp)
+| summarize FailedLogins = count()
+    by AttackerIp, Country = tostring(Geo.country), City = tostring(Geo.city),
+       Latitude = toreal(Geo.latitude), Longitude = toreal(Geo.longitude)
+| order by FailedLogins desc
