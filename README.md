@@ -97,3 +97,7 @@ Locations come from the built-in [`geo_info_from_ip_address()`](https://learn.mi
 - The attack maps show the exposed VMs drew authentication failures on RDP/SMB, SSH and MSSQL. Closing the NSGs and moving PaaS resources behind Private Endpoints removed that traffic entirely.
 - Windows `SecurityEvent` volume fell but didn't reach zero, since the VMs keep logging their own activity.
 - The "after" window had no real users on it. A production environment would still generate alerts, which is why tuned analytics rules and continuous monitoring matter as much as a locked-down perimeter.
+
+## Security
+
+How this project is secured, its known limits, and how to report a vulnerability privately: [SECURITY.md](SECURITY.md).
